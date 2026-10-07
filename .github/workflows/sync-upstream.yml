@@ -1,0 +1,30 @@
+# Keep `provenance` = azahar-emu/master + the Provenance patch stack.
+# A carried patch that upstream merges drops out on its own at the next merge.
+name: Sync upstream
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'   # Mondays 05:17 UTC
+permissions:
+  contents: write
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: provenance
+          fetch-depth: 0
+          submodules: false
+      - name: Merge azahar-emu/master
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/azahar-emu/azahar.git
+          git fetch upstream master
+          if git merge --no-edit upstream/master; then
+            git push origin provenance
+          else
+            echo "::error::Merge conflict with upstream master; resolve manually on the provenance branch"
+            exit 1
+          fi

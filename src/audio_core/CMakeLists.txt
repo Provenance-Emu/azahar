@@ -42,6 +42,7 @@ add_library(audio_core STATIC EXCLUDE_FROM_ALL
     $<$<BOOL:${ENABLE_CUBEB}>:cubeb_sink.cpp cubeb_sink.h cubeb_input.cpp cubeb_input.h>
     $<$<BOOL:${ENABLE_LIBRETRO}>:libretro_sink.cpp libretro_sink.h libretro_input.cpp libretro_input.h>
     $<$<BOOL:${ENABLE_OPENAL}>:openal_input.cpp openal_input.h openal_sink.cpp openal_sink.h>
+    $<$<BOOL:${ENABLE_COREAUDIO}>:coreaudio_input.cpp coreaudio_input.h coreaudio_sink.cpp coreaudio_sink.h>
 )
 
 create_target_directory_groups(audio_core)
@@ -68,6 +69,11 @@ if(ENABLE_OPENAL)
     target_link_libraries(audio_core PRIVATE OpenAL)
     target_compile_definitions(audio_core PUBLIC HAVE_OPENAL)
     add_definitions(-DAL_LIBTYPE_STATIC)
+endif()
+
+if (ENABLE_COREAUDIO)
+    target_link_libraries(audio_core PRIVATE "-framework AudioToolbox" "-framework CoreAudio")
+    target_compile_definitions(audio_core PUBLIC HAVE_COREAUDIO)
 endif()
 
 if (CITRA_USE_PRECOMPILED_HEADERS)

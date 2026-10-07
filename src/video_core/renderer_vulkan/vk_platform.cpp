@@ -96,8 +96,7 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL DebugReportCallback(vk::DebugReportFlagsEX
 }
 } // Anonymous namespace
 
-std::shared_ptr<Common::DynamicLibrary> OpenLibrary(
-    [[maybe_unused]] Frontend::GraphicsContext* context) {
+std::shared_ptr<Common::DynamicLibrary> OpenLibrary(Frontend::GraphicsContext* context) {
     // The frontend may supply the Vulkan driver (Android GPU drivers, or an
     // embedded MoltenVK framework on iOS/tvOS that a bare dlopen cannot find).
     if (context) {

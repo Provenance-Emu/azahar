@@ -98,12 +98,13 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL DebugReportCallback(vk::DebugReportFlagsEX
 
 std::shared_ptr<Common::DynamicLibrary> OpenLibrary(
     [[maybe_unused]] Frontend::GraphicsContext* context) {
-#ifdef ANDROID
-    // Android may override the Vulkan driver from the frontend.
-    if (auto library = context->GetDriverLibrary(); library) {
-        return library;
+    // The frontend may supply the Vulkan driver (Android GPU drivers, or an
+    // embedded MoltenVK framework on iOS/tvOS that a bare dlopen cannot find).
+    if (context) {
+        if (auto library = context->GetDriverLibrary(); library) {
+            return library;
+        }
     }
-#endif
     auto library = std::make_shared<Common::DynamicLibrary>();
 #ifdef __APPLE__
     const std::string filename = Common::DynamicLibrary::GetLibraryName("vulkan");

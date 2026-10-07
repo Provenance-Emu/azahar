@@ -125,8 +125,12 @@ if (APPLE AND NOT ENABLE_LIBRETRO)
     apple_authorization.cpp
     apple_utils.cpp
     apple_utils.h
-    apple_utils.mm
   )
+  # apple_utils.mm uses Cocoa/NSScreen, which only exist on macOS. iOS and tvOS
+  # frontends provide AppleUtils::GetRefreshRate and IsLowPowerModeEnabled.
+  if (NOT IOS)
+    target_sources(citra_common PUBLIC apple_utils.mm)
+  endif()
 endif()
 
 # Android storage is only used for non-libretro Android builds

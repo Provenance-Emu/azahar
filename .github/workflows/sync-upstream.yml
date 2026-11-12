@@ -1,0 +1,47 @@
+# Keeps `provenance` = the newest azahar-emu release tag on master (alpha, RC or
+# release) + the Provenance patch stack (see Cores/Azahar/PATCHES.md in Provenance).
+# It lives on `master` because GitHub runs scheduled workflows only from the
+# default branch; it checks out and pushes `provenance`. A carried patch that
+# upstream merges drops out on its own at the next merge.
+name: Sync upstream
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * *'   # daily 05:17 UTC
+permissions:
+  contents: write
+concurrency:
+  group: sync-upstream
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: provenance
+          fetch-depth: 0
+          submodules: false
+      - name: Merge the newest upstream tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/azahar-emu/azahar.git
+          git fetch --quiet upstream master
+          git fetch --quiet --force upstream 'refs/tags/*:refs/tags/*'
+          # Tags on master only: point releases cut on azahar-NNNN branches reach master anyway.
+          tag=$(git tag --merged upstream/master --sort=-creatordate --list '[0-9]*' | head -n1)
+          if [ -z "$tag" ]; then
+            echo "::error::No upstream release tag found on master"
+            exit 1
+          fi
+          if git merge-base --is-ancestor "$tag" HEAD; then
+            echo "provenance already contains $tag"
+            exit 0
+          fi
+          if git merge --no-ff -m "Merge azahar-emu $tag into provenance" "$tag"; then
+            git push origin provenance
+            echo "::notice::Merged $tag into provenance; bump Cores/Azahar/azahar in Provenance"
+          else
+            echo "::error::Merge conflict with $tag; resolve manually on the provenance branch"
+            exit 1
+          fi

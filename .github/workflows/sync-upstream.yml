@@ -1,5 +1,5 @@
-# Keeps `provenance` = the newest azahar-emu release tag on master (alpha, RC or
-# release) + the Provenance patch stack (see Cores/Azahar/PATCHES.md in Provenance).
+# Keeps `provenance` = the highest-versioned azahar-emu release tag (alpha, RC or
+# release, on master or on an azahar-NNNN release branch) + the Provenance patch stack (see Cores/Azahar/PATCHES.md in Provenance).
 # It lives on `master` because GitHub runs scheduled workflows only from the
 # default branch; it checks out and pushes `provenance`. A carried patch that
 # upstream merges drops out on its own at the next merge.
@@ -29,12 +29,14 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git remote add upstream https://github.com/azahar-emu/azahar.git
-          git fetch --quiet upstream master
           git fetch --quiet --force upstream 'refs/tags/*:refs/tags/*'
-          # Tags on master only: point releases cut on azahar-NNNN branches reach master anyway.
-          tag=$(git tag --merged upstream/master --sort=-creatordate --list '[0-9]*' | head -n1)
+          # Highest version wins, wherever it was cut: point releases such as 2127.1 are
+          # tagged on an azahar-NNNN branch and never become ancestors of master.
+          # The suffixes make 2127.1-rc1 sort below 2127.1.
+          tag=$(git -c versionsort.suffix=-alpha -c versionsort.suffix=-beta -c versionsort.suffix=-rc \
+            tag --sort=-v:refname --list '[0-9]*' | head -n1)
           if [ -z "$tag" ]; then
-            echo "::error::No upstream release tag found on master"
+            echo "::error::No upstream release tag found"
             exit 1
           fi
           if git merge-base --is-ancestor "$tag" HEAD; then

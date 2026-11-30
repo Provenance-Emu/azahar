@@ -21,6 +21,9 @@ jobs:
           ref: provenance
           fetch-depth: 0
           submodules: false
+          # A write deploy key, not GITHUB_TOKEN: that token may not push a commit
+          # that changes a file under .github/workflows, and upstream tags often do.
+          ssh-key: ${{ secrets.SYNC_DEPLOY_KEY }}
       - name: Merge the newest upstream tag
         run: |
           git config user.name "github-actions[bot]"

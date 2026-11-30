@@ -1584,23 +1584,6 @@ void GMainWindow::BootGame(const QString& filename) {
         ShutdownGame();
     }
 
-    // NOTE: We could make this not hardcoded, but it's a temp thing anyway so probs not worth. -OS
-    if (Settings::values.graphics_api.GetValue() == Settings::GraphicsAPI::Vulkan &&
-        Settings::values.texture_filter.GetValue() == Settings::TextureFilter::Anime4K) {
-        const auto answer = QMessageBox::warning(
-            this, tr("Incompatible texture filter"),
-            tr("The selected texture filter (Anime4K) is not compatible with the Vulkan "
-               "renderer.\nThe texture filter will be set to None.\nProceed?"),
-            QMessageBox::Yes | QMessageBox::No);
-
-        if (answer == QMessageBox::No) {
-            return;
-        }
-        if (answer == QMessageBox::Yes) {
-            Settings::values.texture_filter = Settings::TextureFilter::NoFilter;
-        }
-    }
-
     const bool is_artic = filename.startsWith(QString::fromStdString("articbase:/")) ||
                           filename.startsWith(QString::fromStdString("articinio:/")) ||
                           filename.startsWith(QString::fromStdString("articinin:/"));
@@ -2547,7 +2530,7 @@ void GMainWindow::OnMenuSetUpSystemFiles() {
 void GMainWindow::OnMenuInstallCIA() {
     QStringList filepaths = QFileDialog::getOpenFileNames(
         this, tr("Load Files"), UISettings::values.roms_path,
-        tr("3DS Installation File") + QStringLiteral(" (*.cia *.zcia *.bcia);;") + tr("All Files") +
+        tr("3DS Installation File") + QStringLiteral(" (*.cia *.bcia *.zcia);;") + tr("All Files") +
             QStringLiteral(" (*.*)"));
 
     if (filepaths.isEmpty()) {
@@ -3429,7 +3412,7 @@ void GMainWindow::OnCompressFile() {
 
     QStringList filepaths = QFileDialog::getOpenFileNames(
         this, tr("Load 3DS ROM Files"), UISettings::values.roms_path,
-        tr("3DS ROM Files") + QStringLiteral(" (*.cia *.cci *.3dsx *.cxi *.3ds);;") +
+        tr("3DS ROM Files") + QStringLiteral(" (*.cci *.cia *.cxi *.3dsx *.3ds);;") +
             tr("All Files") + QStringLiteral(" (*.*)"));
 
     QString out_path;
@@ -3544,7 +3527,7 @@ void GMainWindow::OnDecompressFile() {
 
     QStringList filepaths = QFileDialog::getOpenFileNames(
         this, tr("Load 3DS Compressed ROM Files"), UISettings::values.roms_path,
-        tr("3DS Compressed ROM Files") + QStringLiteral(" (*.zcia *zcci *z3dsx *zcxi)") +
+        tr("3DS Compressed ROM Files") + QStringLiteral(" (*.z3dsx *.zcci *.zcia *.zcxi)") +
             QStringLiteral(";;") + tr("All Files") + QStringLiteral(" (*.*)"));
 
     QString out_path;
@@ -3656,7 +3639,7 @@ void GMainWindow::OnDecompressFile() {
 void GMainWindow::OnCreateBundle() {
     QString filepath = QFileDialog::getOpenFileName(
         this, tr("Load Main 3DS ROM File"), UISettings::values.roms_path,
-        tr("3DS ROM Files") + QStringLiteral(" (*.cci *.zcci *.cia *.zcia *.cxi *.3ds);;") +
+        tr("3DS ROM Files") + QStringLiteral(" (*.cci *.cia *.cxi *.zcci *.zcia *.zcxi *.3ds);;") +
             tr("All Files") + QStringLiteral(" (*.*)"));
 
     if (filepath.isEmpty()) {
@@ -3743,7 +3726,7 @@ void GMainWindow::OnCreateBundle() {
 void GMainWindow::OnExtractBundle() {
     QString filepath = QFileDialog::getOpenFileName(
         this, tr("Select 3DS Bundle File"), UISettings::values.roms_path,
-        tr("3DS Bundle Files") + QStringLiteral(" (*.bcci *.bcxi *.bcia);;") + tr("All Files") +
+        tr("3DS Bundle Files") + QStringLiteral(" (*.bcci *.bcia *.bcxi);;") + tr("All Files") +
             QStringLiteral(" (*.*)"));
 
     if (filepath.isEmpty()) {
@@ -3786,6 +3769,27 @@ void GMainWindow::OnExtractBundle() {
 
 #ifdef ENABLE_FFMPEG
 void GMainWindow::OnStartVideoDumping() {
+    if (Settings::values.graphics_api.GetValue() == Settings::GraphicsAPI::Vulkan) {
+        QMessageBox::critical(
+            this, QStringLiteral("Azahar"),
+            tr("Video dumping is not yet supported when using the Vulkan renderer.")
+#ifdef __APPLE__
+                + QStringLiteral("\n") +
+                tr("Because of this, using video dumping on macOS is not currently possible.")
+#endif
+        );
+        ui->action_Dump_Video->setChecked(false);
+        return;
+    }
+
+    if (Settings::values.graphics_api.GetValue() == Settings::GraphicsAPI::Software) {
+        QMessageBox::critical(
+            this, QStringLiteral("Azahar"),
+            tr("Video dumping is not yet supported when using the Software renderer."));
+        ui->action_Dump_Video->setChecked(false);
+        return;
+    }
+
     DumpingDialog dialog(this, system);
     if (dialog.exec() != QDialog::DialogCode::Accepted) {
         ui->action_Dump_Video->setChecked(false);
@@ -4321,8 +4325,8 @@ static bool IsSingleFileDropEvent(const QMimeData* mime) {
 }
 
 static const std::array<std::string, 13> AcceptedExtensions = {
-    "cci",  "cxi",  "bin",   "3dsx", "app",  "elf", "axf",
-    "zcci", "zcxi", "z3dsx", "3ds",  "bcci", "bcxi"};
+    "3ds", "3dsx", "app", "axf",  "bcci", "bcxi", "bin",
+    "cci", "cxi",  "elf", "zcci", "zcxi", "z3dsx"};
 
 static bool IsCorrectFileExtension(const QMimeData* mime) {
     const QString& filename = mime->urls().at(0).toLocalFile();

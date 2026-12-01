@@ -2,10 +2,10 @@
 // Licensed under GPLv2 or any later version
 // Refer to the misc/licenses/gplv2.txt file included.
 
+#include <utility>
 #include <TargetConditionals.h>
 #include "audio_core/audio_types.h"
 #include "audio_core/coreaudio_sink.h"
-#include <utility>
 #include "common/logging/log.h"
 
 namespace AudioCore {
